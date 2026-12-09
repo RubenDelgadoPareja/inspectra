@@ -21,6 +21,6 @@
 
 ## 5. Verificación
 
-- [ ] 5.1 Hacer push de la rama `feat/ci-github-actions` y confirmar que el workflow se dispara en GitHub Actions
-- [ ] 5.2 Verificar que los tres jobs (`lint`, `build`, `test`) completan con éxito
-- [ ] 5.3 Verificar que en un segundo run con el mismo código, la caché de pnpm y Turbo se restauran correctamente
+- [x] 5.1 Hacer push de la rama `feat/ci-github-actions` y confirmar que el workflow se dispara en GitHub Actions
+- [x] 5.2 Verificar que los tres jobs (`lint`, `build`, `test`) completan con éxito
+- [x] 5.3 Verificar que en un segundo run con el mismo código, la caché de pnpm y Turbo se restauran correctamente

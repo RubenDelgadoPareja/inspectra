@@ -1,6 +1,6 @@
 # Web Analysis Platform Specification
 
-## Overview
+## Purpose
 
 Inspectra is a SaaS platform that provides real-time SEO, performance, and security analysis for websites. It is designed for digital agencies and consultancies managing multiple client websites, delivering actionable findings, historical visibility, and scoring comparable to what a Big4 digital consultancy would produce.
 
