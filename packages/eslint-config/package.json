@@ -6,7 +6,6 @@
   "main": "base.js",
   "exports": {
     ".": "./base.js",
-    "./next": "./next.js",
     "./nest": "./nest.js",
     "./nest-flat": "./nest-flat.cjs"
   },

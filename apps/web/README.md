@@ -21,7 +21,7 @@ Disponible en: http://localhost:3000
 
 | Variable               | Descripción             |
 |------------------------|-------------------------|
-| `NEXT_PUBLIC_API_URL`  | URL base del backend    |
+| `API_URL`              | URL base del backend; solo la usa el servidor de Next.js |
 
 ## Estructura de carpetas
 
