@@ -13,6 +13,8 @@ const MAX_URL_LENGTH = 2048;
  * - credentials (user:pass@host) are rejected
  * - fragments and trailing slashes are dropped
  * - query strings are preserved; www. is preserved as typed
+ * - syntactic only: hostnames are not resolved, so whatever fetches the URL
+ *   must check the destination address itself
  * - at most 2048 characters after normalization
  */
 export class Url {
@@ -61,7 +63,7 @@ export class Url {
 
     const normalized =
       `${parsed.protocol}//${parsed.host}` +
-      `${parsed.pathname.replace(/\/+$/, '')}` +
+      `${stripTrailingSlashes(parsed.pathname)}` +
       `${parsed.search}`;
 
     if (normalized.length > MAX_URL_LENGTH) {
@@ -74,6 +76,15 @@ export class Url {
 
     return new Url(normalized);
   }
+}
+
+// A loop, not /\/+$/, whose backtracking is quadratic on long slash runs
+function stripTrailingSlashes(path: string): string {
+  let end = path.length;
+  while (end > 0 && path[end - 1] === '/') {
+    end--;
+  }
+  return path.slice(0, end);
 }
 
 function isLiteralIp(hostname: string): boolean {

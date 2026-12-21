@@ -4,7 +4,7 @@ Backend de Inspectra — NestJS 11, TypeScript, Clean Architecture.
 
 ## Requisitos
 
-- Node.js >= 20
+- Node.js 20.19+, 22.13+ o 24.11+
 - pnpm >= 9
 
 ## Setup
@@ -12,7 +12,7 @@ Backend de Inspectra — NestJS 11, TypeScript, Clean Architecture.
 ```bash
 cp .env.example .env          # y define JWT_SECRET
 pnpm install
-docker compose -f ../../docker-compose.yml up -d
+docker compose -f ../../docker-compose.yml up -d --wait
 pnpm migration:run
 pnpm dev
 ```

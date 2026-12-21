@@ -19,6 +19,11 @@ describe('Url', () => {
     });
   });
 
+  it('measures the length limit after normalization', () => {
+    const url = Url.create(`https://example.com/#${'x'.repeat(3000)}`);
+    expect(url.value).toBe('https://example.com');
+  });
+
   describe('rejects', () => {
     it('an empty string', () => {
       expect(() => Url.create('')).toThrow(InvalidUrlError);

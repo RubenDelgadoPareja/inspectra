@@ -101,6 +101,14 @@ describe('RegisterUseCase', () => {
     expect(workspaces.workspaces).toHaveLength(1);
   });
 
+  it('accepts an email with a quoted local part', async () => {
+    const { sut, users } = makeSut();
+
+    await sut.execute({ ...validInput, email: '"a b"@example.com' });
+
+    expect(users.users[0].email).toBe('"a b"@example.com');
+  });
+
   it('rejects a malformed email', async () => {
     const { sut, users } = makeSut();
 

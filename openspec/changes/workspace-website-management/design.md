@@ -49,11 +49,11 @@ Decisions below come from the design review of 2026-12-09 with the project owner
 
 **Alternative considered:** `synchronize: true` in dev — fast but masks drift; rejected.
 
-### 4. SSRF-safe `Url` value object
+### 4. `Url` value object with syntactic target filtering
 
-**Decision:** Accept only `http`/`https` (assume `https` when the scheme is missing); lowercase scheme and host; strip fragments and trailing slashes; keep query strings; max 2048 chars; reject `localhost`, literal IPs, and private/reserved ranges; preserve `www.` as typed.
+**Decision:** Accept only `http`/`https` (assume `https` when the scheme is missing); lowercase scheme and host; strip fragments and trailing slashes; keep query strings; max 2048 chars; reject `localhost`, and literal IPs (which covers private/reserved ranges); preserve `www.` as typed.
 
-**Rationale:** These URLs will eventually be fed to a headless browser. Restricting targets at the domain boundary now prevents SSRF against internal networks later. Normalizing before persistence gives monitored URLs a stable identity.
+**Rationale:** These URLs will eventually be fed to a headless browser. Rejecting obvious internal targets at the domain boundary is a first filter, not full SSRF protection: hostnames are not resolved here, because DNS can change between storage and fetch. The analysis engine must validate the resolved address at request time. Normalizing before persistence gives monitored URLs a stable identity.
 
 **Alternative considered:** Accept any parseable URL (rejected: security); stripping `www.` (rejected: changes the user-visible identity of the site).
 

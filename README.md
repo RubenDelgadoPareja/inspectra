@@ -4,7 +4,7 @@ Plataforma SaaS para analizar sitios web de forma continua: **SEO**, **Performan
 
 ## Requisitos
 
-- Node.js >= 20
+- Node.js 20.19+, 22.13+ o 24.11+
 - pnpm >= 9
 
 ## Instalación

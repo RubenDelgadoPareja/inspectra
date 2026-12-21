@@ -24,7 +24,8 @@ import { Workspace } from '../../domain/workspace/workspace';
 
 export const MIN_PASSWORD_LENGTH = 8;
 const MAX_SLUG_ATTEMPTS = 5;
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+// Accepts quoted local parts, like the @IsEmail() check on the DTOs
+const EMAIL_PATTERN = /^(?:"[^"]+"|[^\s@]+)@[^\s@]+\.[^\s@]+$/;
 
 export interface RegisterInput {
   email: string;

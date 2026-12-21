@@ -11,7 +11,7 @@ The system SHALL validate and normalize the submitted URL before persisting a we
 
 #### Scenario: Unsafe or invalid URL is rejected
 
-- **WHEN** the URL targets `localhost`, a literal IP address, a private or reserved range, or a scheme other than http/https
+- **WHEN** the URL targets `localhost`, a literal IP address (including private and reserved ranges), or a scheme other than http/https
 - **THEN** the system responds `400` with the rejection reason and persists nothing
 
 ---

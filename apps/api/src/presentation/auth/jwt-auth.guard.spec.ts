@@ -3,8 +3,8 @@ import { Reflector } from '@nestjs/core';
 import { IS_PUBLIC_KEY } from '../common/decorators/public.decorator';
 import { JwtAuthGuard } from './jwt-auth.guard';
 
-// @nestjs/passport ships ESM that Jest cannot parse; the passport seam is
-// mocked here and exercised for real by the e2e suite (task 7.3).
+// The passport seam is mocked to keep this a unit test; the real guard is
+// exercised by the e2e suite.
 jest.mock('@nestjs/passport', () => ({
   AuthGuard: () =>
     class MockAuthGuard {

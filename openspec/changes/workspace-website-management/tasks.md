@@ -50,4 +50,4 @@
 - [x] 7.2 `pnpm test` passes at the repo root
 - [x] 7.3 With Docker running: `docker compose up -d`, then run the full flow against `localhost:3001` via curl — register → login → create website → list → delete
 - [x] 7.4 Verify tenant isolation: a second registered user cannot read or delete the first user's workspace or websites (404s)
-- [ ] 7.5 CI green on the feature branch PR
+- [x] 7.5 CI green on the feature branch PR

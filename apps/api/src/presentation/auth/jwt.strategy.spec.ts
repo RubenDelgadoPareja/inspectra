@@ -2,9 +2,8 @@ import { ConfigService } from '@nestjs/config';
 import { AuthenticatedUser } from '../common/decorators/current-user.decorator';
 import { JwtStrategy } from './jwt.strategy';
 
-// @nestjs/config, @nestjs/passport and passport-jwt ship ESM that Jest
-// cannot parse; they are mocked at this seam. Real wiring and token
-// verification are exercised by the e2e suite (task 7.3).
+// The passport and config seams are mocked to keep this a unit test; the
+// real wiring is loaded by the e2e suite.
 jest.mock('@nestjs/config', () => ({
   ConfigService: class MockConfigService {},
 }));

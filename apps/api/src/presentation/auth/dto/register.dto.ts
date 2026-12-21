@@ -5,8 +5,10 @@ import {
   MaxLength,
   MinLength,
 } from 'class-validator';
+import { Trim } from '../../common/decorators/trim.decorator';
 
 export class RegisterDto {
+  @Trim()
   @IsEmail()
   email!: string;
 

@@ -9,7 +9,7 @@ The base specification defines the platform's domain (workspaces, websites, anal
 - Protect all resource endpoints with a JWT guard; workspace data is isolated per tenant via ownership checks
 - Add workspace retrieval: `GET /workspaces` returns the authenticated user's workspace
 - Add website management: `POST /workspaces/:id/websites`, `GET /workspaces/:id/websites`, `DELETE /websites/:id`
-- Add a `Url` value object with validation and normalization (SSRF-safe: rejects localhost, literal IPs, and private ranges)
+- Add a `Url` value object with validation and normalization (syntactic filtering: rejects localhost and literal IPs, including private ranges; it does not resolve DNS, so the analysis engine must check destination addresses when it makes requests)
 - Add NestJS modules `auth`, `workspaces`, and `websites` following Clean Architecture (domain / application / infrastructure / presentation)
 - Add a global `ValidationPipe(whitelist)`, the `/api` prefix, and CORS for `localhost:3000`
 - Unit tests with in-memory repository implementations covering domain and application layers (≥80% enforced by existing thresholds)

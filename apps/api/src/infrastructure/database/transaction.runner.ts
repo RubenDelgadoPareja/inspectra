@@ -23,9 +23,9 @@ export class TypeOrmTransactionRunner implements TransactionRunner {
     work: (repos: TransactionalRepositories) => Promise<T>,
   ): Promise<T> {
     const queryRunner = this.dataSource.createQueryRunner();
-    await queryRunner.connect();
-    await queryRunner.startTransaction();
     try {
+      await queryRunner.connect();
+      await queryRunner.startTransaction();
       const manager = queryRunner.manager;
       const repos: TransactionalRepositories = {
         users: {
@@ -63,7 +63,9 @@ export class TypeOrmTransactionRunner implements TransactionRunner {
       await queryRunner.commitTransaction();
       return result;
     } catch (error) {
-      await queryRunner.rollbackTransaction();
+      if (queryRunner.isTransactionActive) {
+        await queryRunner.rollbackTransaction();
+      }
       throw error;
     } finally {
       await queryRunner.release();

@@ -8,7 +8,7 @@ services:
       POSTGRES_PASSWORD: inspectra
       POSTGRES_DB: inspectra
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
       # Postgres 18+ images expect the mount at the parent of the data dir
       - inspectra_pgdata:/var/lib/postgresql

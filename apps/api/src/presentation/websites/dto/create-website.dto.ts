@@ -1,8 +1,8 @@
 import { IsOptional, IsString, MaxLength } from 'class-validator';
 
 export class CreateWebsiteDto {
+  // Length is enforced by the Url value object, after normalization
   @IsString()
-  @MaxLength(2048)
   url!: string;
 
   @IsOptional()
