@@ -4,7 +4,7 @@ Frontend de Inspectra — Next.js 16, App Router, Tailwind CSS v4, shadcn/ui.
 
 ## Requisitos
 
-- Node.js >= 20
+- Node.js 20.19+, 22.13+ o 24.11+
 - pnpm >= 9
 
 ## Setup
