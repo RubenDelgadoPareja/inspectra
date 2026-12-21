@@ -11,7 +11,7 @@ const MAX_URL_LENGTH = 2048;
  * - host is lowercased; localhost and *.localhost are rejected
  * - literal IPs (IPv4/IPv6, which covers private/reserved ranges) are rejected
  * - credentials (user:pass@host) are rejected
- * - fragments and trailing slashes on the root path are dropped
+ * - fragments and trailing slashes are dropped
  * - query strings are preserved; www. is preserved as typed
  * - at most 2048 characters after normalization
  */
@@ -47,7 +47,8 @@ export class Url {
       reasons.push('URL must not contain credentials');
     }
 
-    const hostname = parsed.hostname;
+    // A trailing dot is the DNS root ("localhost." resolves like "localhost")
+    const hostname = parsed.hostname.replace(/\.$/, '');
     if (hostname.length === 0) {
       reasons.push('Host is required');
     }
@@ -60,7 +61,7 @@ export class Url {
 
     const normalized =
       `${parsed.protocol}//${parsed.host}` +
-      `${parsed.pathname === '/' ? '' : parsed.pathname}` +
+      `${parsed.pathname.replace(/\/+$/, '')}` +
       `${parsed.search}`;
 
     if (normalized.length > MAX_URL_LENGTH) {

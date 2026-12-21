@@ -16,12 +16,14 @@ import {
 import {
   EmailAlreadyRegisteredError,
   InvalidInputError,
+  SlugAlreadyTakenError,
 } from '../../domain/shared/errors';
 import { collisionSuffix, slugify } from '../../domain/shared/slug';
 import { User } from '../../domain/user/user';
 import { Workspace } from '../../domain/workspace/workspace';
 
 export const MIN_PASSWORD_LENGTH = 8;
+const MAX_SLUG_ATTEMPTS = 5;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export interface RegisterInput {
@@ -62,23 +64,45 @@ export class RegisterUseCase {
 
     const passwordHash = await this.hasher.hash(input.password);
     const user = new User(randomUUID(), email, passwordHash, new Date());
-    const slug = await this.uniqueSlugFor(workspaceName);
-
-    await this.runner.run(async (tx) => {
-      await tx.users.save(user);
-      await tx.workspaces.save(
-        new Workspace(
-          randomUUID(),
-          workspaceName,
-          slug,
-          'free',
-          user.id,
-          new Date(),
-        ),
-      );
-    });
+    await this.persistWithWorkspace(user, workspaceName);
 
     return { accessToken: this.tokens.issueAccessToken(user.id, user.email) };
+  }
+
+  /**
+   * Retries when a concurrent registration claims the slug between the
+   * pre-check and the insert; each attempt is its own transaction.
+   */
+  private async persistWithWorkspace(
+    user: User,
+    workspaceName: string,
+  ): Promise<void> {
+    for (let attempt = 1; ; attempt++) {
+      const slug = await this.uniqueSlugFor(workspaceName);
+      try {
+        await this.runner.run(async (tx) => {
+          await tx.users.save(user);
+          await tx.workspaces.save(
+            new Workspace(
+              randomUUID(),
+              workspaceName,
+              slug,
+              'free',
+              user.id,
+              new Date(),
+            ),
+          );
+        });
+        return;
+      } catch (error) {
+        if (
+          !(error instanceof SlugAlreadyTakenError) ||
+          attempt >= MAX_SLUG_ATTEMPTS
+        ) {
+          throw error;
+        }
+      }
+    }
   }
 
   /**

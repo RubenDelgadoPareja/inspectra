@@ -9,7 +9,8 @@ describe('Url', () => {
       ['example.com', 'https://example.com'],
       ['http://example.com', 'http://example.com'],
       ['https://www.example.com', 'https://www.example.com'],
-      ['https://example.com/blog/', 'https://example.com/blog/'],
+      ['https://example.com/blog/', 'https://example.com/blog'],
+      ['https://example.com/blog/?p=1', 'https://example.com/blog?p=1'],
       ['https://example.com/?a=1&b=2', 'https://example.com?a=1&b=2'],
       ['https://example.com/page#section', 'https://example.com/page'],
       ['  https://example.com  ', 'https://example.com'],
@@ -36,6 +37,11 @@ describe('Url', () => {
 
     it('localhost', () => {
       const error = capture(() => Url.create('http://localhost:3000'));
+      expect(error.reasons).toContain('Localhost URLs are not allowed');
+    });
+
+    it('localhost with a trailing dot', () => {
+      const error = capture(() => Url.create('http://localhost.'));
       expect(error.reasons).toContain('Localhost URLs are not allowed');
     });
 

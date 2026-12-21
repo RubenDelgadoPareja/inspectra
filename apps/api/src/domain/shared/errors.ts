@@ -19,6 +19,17 @@ export class EmailAlreadyRegisteredError extends Error {
   }
 }
 
+/**
+ * A concurrent registration claimed the slug first. Handled inside the
+ * registration use case by retrying with a new suffix.
+ */
+export class SlugAlreadyTakenError extends Error {
+  constructor() {
+    super('Workspace slug is already taken');
+    this.name = 'SlugAlreadyTakenError';
+  }
+}
+
 export class InvalidCredentialsError extends Error {
   constructor() {
     super('Invalid email or password');

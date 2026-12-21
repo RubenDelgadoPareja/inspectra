@@ -1,6 +1,7 @@
 import {
   EmailAlreadyRegisteredError,
   InvalidInputError,
+  SlugAlreadyTakenError,
 } from '../../domain/shared/errors';
 import {
   FakePasswordHasher,
@@ -15,14 +16,15 @@ describe('RegisterUseCase', () => {
   const makeSut = () => {
     const users = new InMemoryUserRepository();
     const workspaces = new InMemoryWorkspaceRepository();
+    const runner = new InMemoryTransactionRunner(users, workspaces);
     const sut = new RegisterUseCase(
       users,
       workspaces,
       new FakePasswordHasher(),
       new FakeTokenService(),
-      new InMemoryTransactionRunner(users, workspaces),
+      runner,
     );
-    return { sut, users, workspaces };
+    return { sut, users, workspaces, runner };
   };
 
   const validInput = {
@@ -127,5 +129,30 @@ describe('RegisterUseCase', () => {
 
     expect(users.users).toHaveLength(2);
     expect(workspaces.workspaces[1].slug).toMatch(/^my-agency-[a-z0-9]{4}$/);
+  });
+
+  it('retries when a concurrent registration takes the slug', async () => {
+    const { sut, users, workspaces, runner } = makeSut();
+    const run = jest
+      .spyOn(runner, 'run')
+      .mockRejectedValueOnce(new SlugAlreadyTakenError());
+
+    await sut.execute(validInput);
+
+    expect(run).toHaveBeenCalledTimes(2);
+    expect(users.users).toHaveLength(1);
+    expect(workspaces.workspaces).toHaveLength(1);
+  });
+
+  it('gives up after repeated slug conflicts', async () => {
+    const { sut, runner } = makeSut();
+    const run = jest
+      .spyOn(runner, 'run')
+      .mockRejectedValue(new SlugAlreadyTakenError());
+
+    await expect(sut.execute(validInput)).rejects.toThrow(
+      SlugAlreadyTakenError,
+    );
+    expect(run).toHaveBeenCalledTimes(5);
   });
 });

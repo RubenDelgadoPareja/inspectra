@@ -10,8 +10,10 @@ Backend de Inspectra — NestJS 11, TypeScript, Clean Architecture.
 ## Setup
 
 ```bash
-cp .env.example .env
+cp .env.example .env          # y define JWT_SECRET
 pnpm install
+docker compose -f ../../docker-compose.yml up -d
+pnpm migration:run
 pnpm dev
 ```
 
@@ -21,8 +23,13 @@ Disponible en: http://localhost:3001
 
 | Método | Ruta      | Descripción           |
 |--------|-----------|-----------------------|
-| GET    | /         | Hello World (default) |
-| GET    | /health   | Estado de la API      |
+| GET    | /health   | Estado de la API (público) |
+| POST   | /api/auth/register | Registro; crea usuario y workspace (público) |
+| POST   | /api/auth/login | Login; devuelve `accessToken` (público) |
+| GET    | /api/workspaces | Workspace del usuario autenticado |
+| POST   | /api/workspaces/:workspaceId/websites | Añade un sitio web |
+| GET    | /api/workspaces/:workspaceId/websites | Lista los sitios web |
+| DELETE | /api/websites/:id | Elimina un sitio web |
 
 ## Variables de entorno
 
@@ -31,6 +38,7 @@ Disponible en: http://localhost:3001
 | `PORT`         | Puerto del servidor (3001)   |
 | `NODE_ENV`     | Entorno (development/production) |
 | `DATABASE_URL` | Conexión a PostgreSQL        |
+| `JWT_SECRET`   | Secreto para firmar los JWT  |
 | `REDIS_URL`    | Conexión a Redis             |
 
 ## Estructura de carpetas
