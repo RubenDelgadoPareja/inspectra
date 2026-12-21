@@ -46,4 +46,4 @@
 - [x] 7.3 In the browser: tampered cookie leads to `/login` without a loop; API stopped shows the error states; a second user cannot see the first one's websites
 - [x] 7.4 Confirm the token is absent from the HTML, component payload, `document.cookie`, browser storage and server logs
 - [x] 7.5 Keyboard-only pass and an automated accessibility check on the three pages; check a mobile width
-- [ ] 7.6 CI green on the feature branch PR
+- [x] 7.6 CI green on the feature branch PR
