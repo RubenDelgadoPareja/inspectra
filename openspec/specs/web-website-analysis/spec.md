@@ -47,7 +47,7 @@ The web app SHALL let users start an analysis and SHALL update its status withou
 
 ### Requirement: Users can read the findings
 
-The web app SHALL list the findings of the latest completed analysis from most to least severe, with the number of findings per severity.
+The web app SHALL list the findings of the latest completed analysis grouped by module, from most to least severe, with the number of findings per severity in each module.
 
 #### Scenario: Finding details
 
@@ -61,8 +61,13 @@ The web app SHALL list the findings of the latest completed analysis from most t
 
 #### Scenario: No findings
 
-- **WHEN** the analysis completes without findings
-- **THEN** the page says that no security issues were found
+- **WHEN** the analysis covered a module and found nothing
+- **THEN** its section says that no issues were found in that module
+
+#### Scenario: Module not covered
+
+- **WHEN** the latest completed analysis did not cover a module
+- **THEN** its section says so and suggests analyzing again, without claiming that there are no issues
 
 #### Scenario: Untrusted evidence
 

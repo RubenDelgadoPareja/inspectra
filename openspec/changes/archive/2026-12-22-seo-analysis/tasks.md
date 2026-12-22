@@ -32,4 +32,4 @@
 - [x] 6.3 Real analyses of varied sites, comparing the findings with their HTML by hand
 - [x] 6.4 Hostile local server: compression bomb and endless body do not stall or exhaust the worker
 - [x] 6.5 Browser run of the full flow, with accessibility check and mobile width
-- [ ] 6.6 CI green on the PR
+- [x] 6.6 CI green on `develop`

@@ -91,9 +91,7 @@ Normalises raw results into findings and computes scores.
 Dashboard views, historical comparison, shareable reports, and PDF export.
 
 ---
-
 ## Requirements
-
 ### Requirement: Workspace Management
 
 The system SHALL allow users to create and manage a workspace containing multiple websites.
@@ -136,7 +134,7 @@ The system SHALL execute analysis using a headless browser (Playwright) and stre
 
 ### Requirement: SEO Analysis
 
-The system SHALL evaluate SEO signals from the fully rendered DOM.
+The system SHALL evaluate SEO signals from the HTML sent by the server, and from the fully rendered DOM once the browser engine is available.
 
 #### Technical SEO checks
 - robots.txt and sitemap.xml presence and validity
@@ -147,11 +145,11 @@ The system SHALL evaluate SEO signals from the fully rendered DOM.
 - Hreflang — presence for multi-language sites
 
 #### On-page SEO checks
-- `<title>` — presence, length (50–60 chars), uniqueness
-- Meta description — presence, length (150–160 chars)
+- `<title>` — presence, length (30–60 chars), uniqueness
+- Meta description — presence, length (70–160 chars)
 - H1 — exactly one, not empty
 - Heading hierarchy — logical Hx order
-- Image alt attributes — missing or empty detection
+- Image alt attributes — missing detection; an empty value marks a decorative image
 - Open Graph tags — og:title, og:description, og:image
 - Schema.org / structured data — presence detection
 
@@ -159,8 +157,6 @@ The system SHALL evaluate SEO signals from the fully rendered DOM.
 - **WHEN** the SEO module completes analysis
 - **THEN** each detected issue is stored as a Finding with severity, impact, and recommendation
 - **AND** an SEO score (0–100) is computed
-
----
 
 ### Requirement: Performance Analysis
 
