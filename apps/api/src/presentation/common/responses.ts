@@ -37,6 +37,7 @@ export function toAnalysisResponse(analysis: Analysis) {
     createdAt: analysis.createdAt,
     startedAt: analysis.startedAt,
     completedAt: analysis.completedAt,
+    modules: analysis.modules,
     findings: analysis.findings,
   };
 }

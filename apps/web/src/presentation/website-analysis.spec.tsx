@@ -4,6 +4,7 @@ import type { Analysis, Finding } from '@/domain/analysis'
 import { WebsiteAnalysis } from './website-analysis'
 
 const finding: Finding = {
+  module: 'security',
   key: 'missing-csp',
   severity: 'critical',
   title: 'No CSP',
@@ -20,6 +21,7 @@ const make = (overrides: Partial<Analysis> = {}): Analysis => ({
   finalUrl: 'https://example.com/',
   statusCode: 200,
   completedAt: '2026-12-01T10:00:00.000Z',
+  modules: ['security', 'seo'],
   findings: [],
   ...overrides,
 })
@@ -113,7 +115,7 @@ it.each([
 
 it('lists findings with counts, details and evidence as plain text', async () => {
   show(make({ findings: [finding, { ...finding, key: 'x', severity: 'info', title: 'Minor' }] }))
-  const counts = screen.getByRole('list', { name: 'Findings by severity' })
+  const counts = screen.getByRole('list', { name: 'security findings by severity' })
   expect(
     within(counts)
       .getAllByRole('listitem')
@@ -133,7 +135,24 @@ it('lists findings with counts, details and evidence as plain text', async () =>
   )
 })
 
+it('groups the findings by module', () => {
+  show(make({ findings: [finding, { ...finding, module: 'seo', key: 'h1', title: 'No H1' }] }))
+  const security = screen.getByRole('region', { name: 'Security' })
+  const seo = screen.getByRole('region', { name: 'SEO' })
+  expect(within(security).getByText('No CSP')).toBeInTheDocument()
+  expect(within(security).queryByText('No H1')).toBeNull()
+  expect(within(seo).getByText('No H1')).toBeInTheDocument()
+})
+
 it('celebrates a clean result', () => {
   show(make())
   expect(screen.getByText('No security issues found')).toBeInTheDocument()
+  expect(screen.getByText('No SEO issues found')).toBeInTheDocument()
+})
+
+it('does not call a module clean when it was not covered', () => {
+  show(make({ modules: ['security'] }))
+  const seo = screen.getByRole('region', { name: 'SEO' })
+  expect(within(seo).getByText(/did not cover SEO/)).toBeInTheDocument()
+  expect(within(seo).queryByText('No SEO issues found')).toBeNull()
 })

@@ -1,7 +1,9 @@
 export type AnalysisStatus = 'pending' | 'running' | 'completed' | 'failed'
+export type AnalysisModule = 'security' | 'seo'
 export type FindingSeverity = 'critical' | 'warning' | 'info'
 
 export interface Finding {
+  module: AnalysisModule
   key: string
   severity: FindingSeverity
   title: string
@@ -21,6 +23,8 @@ export interface Analysis {
   statusCode: number | null
   /** ISO 8601 */
   completedAt: string | null
+  /** Those it covered. Analyses made before the SEO module only have security. */
+  modules: AnalysisModule[]
   /** Most severe first */
   findings: Finding[]
 }

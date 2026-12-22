@@ -38,6 +38,7 @@ export class TypeOrmAnalysisRepository implements AnalysisRepository {
       createdAt: now,
       startedAt: null,
       completedAt: null,
+      modules: [],
     };
     try {
       await this.dataSource.manager.insert(AnalysisEntity, row);
@@ -77,6 +78,7 @@ export class TypeOrmAnalysisRepository implements AnalysisRepository {
           finalUrl: result.finalUrl,
           statusCode: result.statusCode,
           completedAt: now,
+          modules: [...result.modules],
         },
       );
       if (!affected) return;

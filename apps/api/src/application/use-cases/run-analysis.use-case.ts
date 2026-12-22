@@ -3,6 +3,7 @@ import { AnalysisFailureReason } from '../../domain/analysis/analysis';
 import { AnalysisRepository, SiteInspector } from '../../domain/ports/analysis';
 import { ANALYSIS_REPOSITORY, SITE_INSPECTOR } from '../../domain/ports/tokens';
 import { evaluateSecurity } from '../../domain/security/security-findings';
+import { evaluateSeo } from '../../domain/seo/seo-findings';
 import { SiteInspectionError } from '../../domain/shared/errors';
 
 export const ANALYSIS_TIMEOUT_MS = 30_000;
@@ -32,7 +33,11 @@ export class RunAnalysisUseCase {
         {
           finalUrl: seen.finalUrl,
           statusCode: seen.statusCode,
-          findings: evaluateSecurity(seen),
+          modules: seen.seo ? ['security', 'seo'] : ['security'],
+          findings: [
+            ...evaluateSecurity(seen),
+            ...(seen.seo ? evaluateSeo(seen.seo) : []),
+          ],
         },
         new Date(),
       );

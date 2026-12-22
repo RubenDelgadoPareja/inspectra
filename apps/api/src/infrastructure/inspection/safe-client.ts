@@ -2,7 +2,9 @@ import { lookup } from 'node:dns/promises';
 import http from 'node:http';
 import https from 'node:https';
 import { isIP, LookupFunction } from 'node:net';
+import { PassThrough, Transform } from 'node:stream';
 import tls from 'node:tls';
+import zlib from 'node:zlib';
 import { isPublicAddress } from '../../domain/analysis/public-address';
 import { SiteInspectionError } from '../../domain/shared/errors';
 
@@ -26,6 +28,16 @@ export interface SafeResponse {
   headers: Record<string, string>;
   /** First certificate problem found along the redirects */
   certificateProblem: { host: string; code: string } | null;
+  redirects: number;
+  /** Null unless requested */
+  body: ResponseBody | null;
+}
+
+export interface ResponseBody {
+  /** Decompressed */
+  bytes: Buffer;
+  /** The rest was over the limit, too slow, or damaged */
+  truncated: boolean;
 }
 
 /** Overridable only so tests can use local servers. */
@@ -65,17 +77,24 @@ export class SafeClient {
     this.options = { ...DEFAULTS, ...options };
   }
 
-  /** GETs a URL following redirects. Reads the headers and drops the body. */
-  async get(url: string, signal: AbortSignal): Promise<SafeResponse> {
+  /**
+   * GETs a URL following redirects. Reads up to `maxBytes` of the final body,
+   * counted after decompression, and drops the body when it is 0.
+   */
+  async get(
+    url: string,
+    signal: AbortSignal,
+    maxBytes = 0,
+  ): Promise<SafeResponse> {
     let current = new URL(url);
     let certificateProblem: SafeResponse['certificateProblem'] = null;
 
     for (let redirects = 0; redirects <= MAX_REDIRECTS; redirects++) {
-      const response = await this.request(current, signal);
+      const response = await this.request(current, signal, maxBytes);
       certificateProblem ??= response.certificateProblem;
 
       const next = redirectTarget(response, current);
-      if (!next) return { ...response, certificateProblem };
+      if (!next) return { ...response, certificateProblem, redirects };
       current = next;
     }
     throw new SiteInspectionError('too_many_redirects');
@@ -101,11 +120,32 @@ export class SafeClient {
     }
   }
 
-  private request(url: URL, signal: AbortSignal): Promise<SafeResponse> {
-    return this.withTimeout(signal, async (limit) => {
-      const target = await this.resolveTarget(url);
-      return requestHeaders(url, target, limit);
-    });
+  private async request(
+    url: URL,
+    signal: AbortSignal,
+    maxBytes: number,
+  ): Promise<SafeResponse> {
+    const { message, ...response } = await this.withTimeout(
+      signal,
+      async (limit) => {
+        const target = await this.resolveTarget(url);
+        return requestHeaders(url, target, limit, maxBytes > 0);
+      },
+    );
+    if (maxBytes === 0 || redirectTarget(response, url)) {
+      message.destroy();
+      return response;
+    }
+    // A body that fails halfway still leaves headers worth analyzing
+    const body = await readBody(
+      message,
+      maxBytes,
+      AbortSignal.any([
+        signal,
+        AbortSignal.timeout(this.options.connectionTimeoutMs),
+      ]),
+    );
+    return { ...response, body };
   }
 
   private async withTimeout<T>(
@@ -161,7 +201,8 @@ function requestHeaders(
   url: URL,
   { host, port, servername, lookup }: Target,
   signal: AbortSignal,
-): Promise<SafeResponse> {
+  wantsBody: boolean,
+): Promise<SafeResponse & { message: http.IncomingMessage }> {
   return new Promise((resolve, reject) => {
     const secure = url.protocol === 'https:';
     const request = (secure ? https : http).request(
@@ -174,6 +215,7 @@ function requestHeaders(
           Host: url.host,
           'User-Agent': USER_AGENT,
           Accept: 'text/html,*/*;q=0.8',
+          ...(wantsBody && { 'Accept-Encoding': 'gzip, br' }),
         },
         agent: false,
         lookup,
@@ -185,6 +227,8 @@ function requestHeaders(
         ...(secure && { servername, rejectUnauthorized: false }),
       },
       (response) => {
+        // Errors after this point belong to whoever reads the body
+        response.on('error', () => {});
         const socket = response.socket;
         const code =
           socket instanceof tls.TLSSocket && !socket.authorized
@@ -195,8 +239,10 @@ function requestHeaders(
           statusCode: response.statusCode ?? 0,
           headers: joinHeaders(response.headers),
           certificateProblem: code ? { host, code } : null,
+          redirects: 0,
+          body: null,
+          message: response,
         });
-        response.destroy();
       },
     );
     request.on('error', reject);
@@ -204,6 +250,59 @@ function requestHeaders(
     request.on('close', () => reject(new Error('closed without a response')));
     request.end();
   });
+}
+
+/** Never rejects: whatever arrived before a problem is returned. */
+function readBody(
+  message: http.IncomingMessage,
+  maxBytes: number,
+  signal: AbortSignal,
+): Promise<ResponseBody> {
+  return new Promise((resolve) => {
+    const decoder = createDecoder(message.headers['content-encoding']);
+    const chunks: Buffer[] = [];
+    let size = 0;
+
+    const finish = (truncated: boolean) => {
+      signal.removeEventListener('abort', onProblem);
+      message.destroy();
+      decoder?.destroy();
+      resolve({
+        bytes: Buffer.concat(chunks).subarray(0, maxBytes),
+        truncated,
+      });
+    };
+    const onProblem = () => finish(true);
+    if (!decoder || signal.aborted) return onProblem();
+
+    signal.addEventListener('abort', onProblem);
+    message.on('error', onProblem);
+    message.on('close', () => {
+      if (!message.complete) onProblem();
+    });
+    decoder.on('error', onProblem);
+    decoder.on('data', (chunk: Buffer) => {
+      chunks.push(chunk);
+      size += chunk.length;
+      if (size > maxBytes) onProblem();
+    });
+    decoder.on('end', () => finish(false));
+    message.pipe(decoder);
+  });
+}
+
+/** Undefined for encodings that were not asked for. */
+function createDecoder(encoding = 'identity'): Transform | undefined {
+  switch (encoding.trim().toLowerCase()) {
+    case '':
+    case 'identity':
+      return new PassThrough();
+    case 'gzip':
+    case 'x-gzip':
+      return zlib.createGunzip();
+    case 'br':
+      return zlib.createBrotliDecompress();
+  }
 }
 
 function handshake(
@@ -238,7 +337,10 @@ function handshake(
   });
 }
 
-function redirectTarget(response: SafeResponse, from: URL): URL | null {
+function redirectTarget(
+  response: Pick<SafeResponse, 'statusCode' | 'headers'>,
+  from: URL,
+): URL | null {
   const { location } = response.headers;
   if (!REDIRECT_CODES.has(response.statusCode) || !location) return null;
   if (!URL.canParse(location, from.href)) return null;
@@ -265,10 +367,11 @@ function joinHeaders(headers: http.IncomingHttpHeaders) {
 function abortable<T>(promise: Promise<T>, signal: AbortSignal): Promise<T> {
   return new Promise((resolve, reject) => {
     const onAbort = () => reject(new Error('aborted'));
-    if (signal.aborted) return onAbort();
     signal.addEventListener('abort', onAbort, { once: true });
+    // Always handled: an unhandled rejection would stop the whole worker
     promise
       .then(resolve, reject)
       .finally(() => signal.removeEventListener('abort', onAbort));
+    if (signal.aborted) onAbort();
   });
 }

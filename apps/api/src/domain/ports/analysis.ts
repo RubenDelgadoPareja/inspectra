@@ -4,6 +4,7 @@ import {
   AnalysisResult,
 } from '../analysis/analysis';
 import { SecurityObservations } from '../security/security-findings';
+import { SeoObservations } from '../seo/seo-findings';
 
 export interface AnalysisRepository {
   /** @throws AnalysisAlreadyActiveError if the website has an active one */
@@ -25,6 +26,8 @@ export interface AnalysisQueue {
 
 export interface SiteInspection extends SecurityObservations {
   readonly statusCode: number;
+  /** Null when the page could not be read, which leaves SEO out */
+  readonly seo: SeoObservations | null;
 }
 
 export interface SiteInspector {

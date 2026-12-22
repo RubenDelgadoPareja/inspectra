@@ -2,6 +2,7 @@ import { Column, Entity, Index, OneToMany, PrimaryColumn } from 'typeorm';
 import type {
   AnalysisFailureReason,
   AnalysisStatus,
+  FindingModule,
 } from '../../../domain/analysis/analysis';
 import { FindingEntity } from './finding.entity';
 
@@ -44,6 +45,9 @@ export class AnalysisEntity {
 
   @Column({ name: 'completed_at', type: 'timestamptz', nullable: true })
   completedAt!: Date | null;
+
+  @Column({ type: 'varchar', length: 20, array: true, default: () => `'{}'` })
+  modules!: FindingModule[];
 
   @OneToMany(() => FindingEntity, (finding) => finding.analysis)
   findings!: FindingEntity[];

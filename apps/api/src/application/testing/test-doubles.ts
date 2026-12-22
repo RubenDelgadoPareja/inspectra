@@ -166,6 +166,7 @@ export class InMemoryAnalysisRepository implements AnalysisRepository {
       createdAt: now,
       startedAt: null,
       completedAt: null,
+      modules: [],
       findings: [],
     };
     this.analyses.push(analysis);

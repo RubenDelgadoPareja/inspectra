@@ -31,6 +31,16 @@ const inspection: SiteInspection = {
   insecureUrl: null,
   certificateProblem: null,
   obsoleteTlsVersions: [],
+  seo: {
+    requestedUrl: 'https://example.com',
+    finalUrl: 'https://example.com/',
+    statusCode: 200,
+    headers: { 'content-type': 'application/pdf' },
+    redirects: 0,
+    page: null,
+    robotsTxt: null,
+    hasSitemap: null,
+  },
 };
 
 async function makeSut() {
@@ -132,7 +142,17 @@ describe('running an analysis', () => {
       statusCode: 200,
       failureReason: null,
     });
-    expect(analyses.analyses[0].findings).toHaveLength(6);
+    const [{ modules, findings }] = analyses.analyses;
+    expect(modules).toEqual(['security', 'seo']);
+    expect(findings.filter((f) => f.module === 'security')).toHaveLength(6);
+    expect(findings.filter((f) => f.module === 'seo')).toHaveLength(1);
+  });
+
+  it('records that SEO was not covered when the page could not be read', async () => {
+    const { start, run, analyses, inspect } = await makeSut();
+    inspect.mockResolvedValue({ ...inspection, seo: null });
+    await run.execute((await start.execute('owner', 's1')).id);
+    expect(analyses.analyses[0].modules).toEqual(['security']);
   });
 
   it.each(['blocked_address', 'timeout', 'unreachable'] as const)(

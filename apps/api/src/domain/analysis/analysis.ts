@@ -37,12 +37,15 @@ export interface Analysis {
   readonly startedAt: Date | null;
   /** When it ended, either completed or failed */
   readonly completedAt: Date | null;
+  /** Those it covered. Empty until it completes. */
+  readonly modules: readonly FindingModule[];
   readonly findings: readonly Finding[];
 }
 
 export interface AnalysisResult {
   readonly finalUrl: string;
   readonly statusCode: number;
+  readonly modules: readonly FindingModule[];
   readonly findings: readonly Finding[];
 }
 

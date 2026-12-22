@@ -1,4 +1,5 @@
-import { Finding, FindingSeverity } from '../analysis/analysis';
+import { Finding } from '../analysis/analysis';
+import { CatalogueEntry, createReport } from '../analysis/catalogue';
 
 export interface SecurityObservations {
   /** URL and headers (lowercase names) of the response after redirects */
@@ -9,15 +10,6 @@ export interface SecurityObservations {
   readonly certificateProblem: { host: string; code: string } | null;
   /** Obsolete versions whose handshake succeeded */
   readonly obsoleteTlsVersions: readonly string[];
-}
-
-interface CatalogueEntry {
-  severity: FindingSeverity;
-  title: string;
-  description: string;
-  impact: string;
-  recommendation: string;
-  referenceUrl: string;
 }
 
 const MDN_HEADERS =
@@ -124,8 +116,6 @@ const CATALOGUE = {
 
 export type SecurityFindingKey = keyof typeof CATALOGUE;
 
-const MAX_EVIDENCE_LENGTH = 500;
-
 const CERTIFICATE_PROBLEMS: Record<string, string> = {
   CERT_HAS_EXPIRED: 'the certificate has expired',
   CERT_NOT_YET_VALID: 'the certificate is not valid yet',
@@ -137,14 +127,7 @@ const CERTIFICATE_PROBLEMS: Record<string, string> = {
 };
 
 export function evaluateSecurity(seen: SecurityObservations): Finding[] {
-  const findings: Finding[] = [];
-  const report = (key: SecurityFindingKey, evidence: string | null) =>
-    findings.push({
-      module: 'security',
-      key,
-      ...CATALOGUE[key],
-      evidence: evidence?.slice(0, MAX_EVIDENCE_LENGTH) ?? null,
-    });
+  const { findings, report } = createReport('security', CATALOGUE);
   /** Shows the value received when the header is present but ineffective. */
   const reportHeader = (key: SecurityFindingKey, name: string) => {
     const value = seen.headers[name.toLowerCase()];

@@ -7,13 +7,14 @@ const SEVERITIES: { id: FindingSeverity; label: string; className: string }[] = 
   { id: 'info', label: 'Info', className: 'border-sky-200 bg-sky-50 text-sky-900' },
 ]
 
-export function FindingsList({ findings }: { findings: Finding[] }) {
+/** `topic` names what was checked, such as "SEO". */
+export function FindingsList({ findings, topic }: { findings: Finding[]; topic: string }) {
   if (findings.length === 0) {
     return (
       <div className="rounded-xl border border-dashed p-8 text-center">
-        <p className="font-medium">No security issues found</p>
+        <p className="font-medium">No {topic} issues found</p>
         <p className="mt-1 text-sm text-muted-foreground">
-          The website passed every check in this analysis.
+          The website passed every check of this kind.
         </p>
       </div>
     )
@@ -21,7 +22,7 @@ export function FindingsList({ findings }: { findings: Finding[] }) {
 
   return (
     <>
-      <ul aria-label="Findings by severity" className="flex flex-wrap gap-2">
+      <ul aria-label={`${topic} findings by severity`} className="flex flex-wrap gap-2">
         {SEVERITIES.map(({ id, label }) => (
           <li key={id}>
             <SeverityBadge severity={id}>

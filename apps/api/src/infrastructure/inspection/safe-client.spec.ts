@@ -5,6 +5,7 @@ import https from 'node:https';
 import { AddressInfo, createServer, Server } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { brotliCompressSync, gzipSync } from 'node:zlib';
 import { SafeClient, SafeClientOptions } from './safe-client';
 
 const LOCAL = '127.0.0.1';
@@ -69,6 +70,8 @@ describe('SafeClient.get', () => {
       statusCode: 404,
       headers: expect.objectContaining({ 'x-frame-options': 'DENY' }) as object,
       certificateProblem: null,
+      redirects: 0,
+      body: null,
     });
     expect(received).toEqual({
       host: `site.test:${port}`,
@@ -90,6 +93,7 @@ describe('SafeClient.get', () => {
       never,
     );
     expect(response.url).toBe(`http://other.test:${port}/end`);
+    expect(response.redirects).toBe(2);
   });
 
   it('gives up after 5 redirects', async () => {
@@ -220,6 +224,18 @@ describe('SafeClient.get', () => {
     ).rejects.toMatchObject({ reason: 'unreachable' });
   });
 
+  it('leaves no unhandled rejection when it is already aborted', async () => {
+    const port = await serve((_req, res) => res.end());
+    const unhandled = jest.fn();
+    process.on('unhandledRejection', unhandled);
+    await expect(
+      localClient(port).get(`http://site.test:${port}/`, AbortSignal.abort()),
+    ).rejects.toMatchObject({ reason: 'timeout' });
+    await new Promise((done) => setTimeout(done, 50));
+    process.off('unhandledRejection', unhandled);
+    expect(unhandled).not.toHaveBeenCalled();
+  });
+
   it('stops when the analysis is aborted', async () => {
     const port = await listen(createServer(() => {}));
     await expect(
@@ -260,6 +276,84 @@ describe('SafeClient.get', () => {
     await expect(
       localClient(port).get(`http://site.test:${port}/`, never),
     ).resolves.toMatchObject({ statusCode: 200 });
+  });
+});
+
+describe('SafeClient bodies', () => {
+  const read = async (
+    handler: http.RequestListener,
+    maxBytes = 1_000,
+    options: Partial<SafeClientOptions> = {},
+  ) => {
+    const port = await serve(handler);
+    const { body } = await localClient(port, options).get(
+      `http://site.test:${port}/`,
+      never,
+      maxBytes,
+    );
+    return { text: body?.bytes.toString(), truncated: body?.truncated };
+  };
+  const encoded =
+    (encoding: string, body: Buffer): http.RequestListener =>
+    (_req, res) =>
+      res.writeHead(200, { 'Content-Encoding': encoding }).end(body);
+
+  it.each([
+    ['identity', Buffer.from('hello')],
+    ['gzip', gzipSync('hello')],
+    ['br', brotliCompressSync('hello')],
+  ])('reads %s', async (encoding, body) => {
+    await expect(read(encoded(encoding, body))).resolves.toEqual({
+      text: 'hello',
+      truncated: false,
+    });
+  });
+
+  it('reads the final body, not those of the redirects', async () => {
+    await expect(
+      read((req, res) => {
+        if (req.url === '/') res.writeHead(302, { Location: '/b' }).end('no');
+        else res.end('yes');
+      }),
+    ).resolves.toEqual({ text: 'yes', truncated: false });
+  });
+
+  it('accepts a body of exactly the limit and cuts longer ones', async () => {
+    const send =
+      (length: number): http.RequestListener =>
+      (_req, res) =>
+        res.end('x'.repeat(length));
+    await expect(read(send(1_000))).resolves.toMatchObject({
+      truncated: false,
+    });
+    const { text, truncated } = await read(send(1_001));
+    expect([text?.length, truncated]).toEqual([1_000, true]);
+  });
+
+  it('stops a compression bomb at the limit', async () => {
+    const bomb = gzipSync(Buffer.alloc(200 * 1024 * 1024));
+    const before = process.memoryUsage().rss;
+    const { text, truncated } = await read(encoded('gzip', bomb));
+    expect([text?.length, truncated]).toEqual([1_000, true]);
+    expect(process.memoryUsage().rss - before).toBeLessThan(100 * 1024 * 1024);
+  });
+
+  it('keeps what arrived when the body is slow, cut or damaged', async () => {
+    await expect(
+      read((_req, res) => void res.writeHead(200).write('slow'), 1_000, {
+        connectionTimeoutMs: 200,
+      }),
+    ).resolves.toEqual({ text: 'slow', truncated: true });
+    await expect(
+      read((_req, res) => {
+        res.writeHead(200).write('cut', () => res.destroy());
+      }),
+    ).resolves.toMatchObject({ truncated: true });
+    for (const encoding of ['gzip', 'unknown']) {
+      await expect(
+        read(encoded(encoding, Buffer.from('not compressed'))),
+      ).resolves.toEqual({ text: '', truncated: true });
+    }
   });
 });
 
