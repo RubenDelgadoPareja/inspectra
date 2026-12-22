@@ -1,5 +1,11 @@
 import 'server-only'
-import type { AuthGateway, WebsiteGateway, WorkspaceGateway } from '@/application/ports'
+import type {
+  AnalysisGateway,
+  AuthGateway,
+  WebsiteGateway,
+  WorkspaceGateway,
+} from '@/application/ports'
+import type { Analysis } from '@/domain/analysis'
 import { apiRequest } from './api-client'
 
 interface AuthResponse {
@@ -22,6 +28,7 @@ export const workspaceGateway: WorkspaceGateway = {
 }
 
 export const websiteGateway: WebsiteGateway = {
+  get: (token, websiteId) => apiRequest(`/websites/${encodeURIComponent(websiteId)}`, { token }),
   list: (token, workspaceId) =>
     apiRequest(`/workspaces/${encodeURIComponent(workspaceId)}/websites`, { token }),
   async create(token, workspaceId, input) {
@@ -33,4 +40,17 @@ export const websiteGateway: WebsiteGateway = {
   },
   delete: (token, websiteId) =>
     apiRequest(`/websites/${encodeURIComponent(websiteId)}`, { method: 'DELETE', token }),
+}
+
+export const analysisGateway: AnalysisGateway = {
+  async start(token, websiteId) {
+    await apiRequest(`/websites/${encodeURIComponent(websiteId)}/analyses`, {
+      method: 'POST',
+      token,
+    })
+  },
+  async latest(token, websiteId) {
+    const path = `/websites/${encodeURIComponent(websiteId)}/analyses/latest`
+    return (await apiRequest<{ analysis: Analysis | null }>(path, { token })).analysis
+  },
 }

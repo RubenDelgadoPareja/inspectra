@@ -29,6 +29,9 @@ Disponible en: http://localhost:3001
 | GET    | /api/workspaces | Workspace del usuario autenticado |
 | POST   | /api/workspaces/:workspaceId/websites | Añade un sitio web |
 | GET    | /api/workspaces/:workspaceId/websites | Lista los sitios web |
+| GET    | /api/websites/:id | Devuelve un sitio web |
+| POST   | /api/websites/:websiteId/analyses | Inicia un análisis (202) |
+| GET    | /api/websites/:websiteId/analyses/latest | Último análisis con sus hallazgos |
 | DELETE | /api/websites/:id | Elimina un sitio web |
 
 ## Variables de entorno
@@ -39,7 +42,18 @@ Disponible en: http://localhost:3001
 | `NODE_ENV`     | Entorno (development/production) |
 | `DATABASE_URL` | Conexión a PostgreSQL        |
 | `JWT_SECRET`   | Secreto para firmar los JWT  |
-| `REDIS_URL`    | Conexión a Redis             |
+| `REDIS_URL`    | Conexión a Redis (cola de análisis) |
+
+## Worker de análisis
+
+Los análisis se ejecutan en un proceso aparte de la API. En desarrollo, `pnpm dev` arranca ambos en el mismo proceso. En producción son dos:
+
+```bash
+pnpm start:prod     # API
+pnpm start:worker   # worker
+```
+
+Toda conexión a los sitios analizados debe pasar por `SafeClient`, que solo permite direcciones públicas. Redis necesita `maxmemory-policy noeviction`.
 
 ## Estructura de carpetas
 

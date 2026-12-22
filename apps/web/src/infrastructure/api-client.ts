@@ -1,5 +1,6 @@
 import 'server-only'
 import {
+  AnalysisAlreadyActiveError,
   ApiUnavailableError,
   EmailTakenError,
   InvalidCredentialsError,
@@ -89,7 +90,9 @@ function toDomainError(status: number, payload: unknown, label: string): Error {
     case 404:
       return new NotFoundError()
     case 409:
-      return new EmailTakenError()
+      return error === 'AnalysisAlreadyActiveError'
+        ? new AnalysisAlreadyActiveError()
+        : new EmailTakenError()
     default:
       return new ApiUnavailableError(`${label} answered ${status}`)
   }

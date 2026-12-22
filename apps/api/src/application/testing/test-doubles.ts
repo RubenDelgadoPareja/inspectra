@@ -1,6 +1,16 @@
 /* eslint-disable @typescript-eslint/require-await --
    In-memory doubles are synchronous by nature; the async signatures only
    satisfy the domain ports. */
+import {
+  Analysis,
+  AnalysisFailureReason,
+  AnalysisResult,
+} from '../../domain/analysis/analysis';
+import { AnalysisQueue, AnalysisRepository } from '../../domain/ports/analysis';
+import {
+  AnalysisAlreadyActiveError,
+  QueueUnavailableError,
+} from '../../domain/shared/errors';
 import { PasswordHasher, TokenService } from '../../domain/ports/security';
 import {
   TransactionalRepositories,
@@ -130,5 +140,102 @@ export class FakePasswordHasher implements PasswordHasher {
 export class FakeTokenService implements TokenService {
   issueAccessToken(userId: string, email: string): string {
     return `token:${userId}:${email}`;
+  }
+}
+
+export class InMemoryAnalysisRepository implements AnalysisRepository {
+  readonly analyses: Analysis[] = [];
+
+  constructor(private readonly websites: InMemoryWebsiteRepository) {}
+
+  async createPending(
+    id: string,
+    websiteId: string,
+    now: Date,
+  ): Promise<Analysis> {
+    if (this.analyses.some((a) => a.websiteId === websiteId && isActive(a))) {
+      throw new AnalysisAlreadyActiveError();
+    }
+    const analysis: Analysis = {
+      id,
+      websiteId,
+      status: 'pending',
+      failureReason: null,
+      finalUrl: null,
+      statusCode: null,
+      createdAt: now,
+      startedAt: null,
+      completedAt: null,
+      findings: [],
+    };
+    this.analyses.push(analysis);
+    return analysis;
+  }
+
+  async claim(id: string, now: Date): Promise<{ url: string } | null> {
+    const claimed = this.change(id, (a) => a.status === 'pending', {
+      status: 'running',
+      startedAt: now,
+    });
+    const website = await this.websites.findById(claimed?.websiteId ?? '');
+    return website && { url: website.url };
+  }
+
+  async complete(id: string, result: AnalysisResult, now: Date): Promise<void> {
+    this.change(id, (a) => a.status === 'running', {
+      ...result,
+      status: 'completed',
+      completedAt: now,
+    });
+  }
+
+  async fail(
+    id: string,
+    failureReason: AnalysisFailureReason,
+    now: Date,
+  ): Promise<void> {
+    this.change(id, isActive, {
+      status: 'failed',
+      failureReason,
+      completedAt: now,
+    });
+  }
+
+  async failStale(cutoff: Date, now: Date): Promise<number> {
+    const stale = this.analyses.filter(
+      (a) => isActive(a) && (a.startedAt ?? a.createdAt) < cutoff,
+    );
+    for (const { id } of stale) await this.fail(id, 'interrupted', now);
+    return stale.length;
+  }
+
+  async findLatest(websiteId: string): Promise<Analysis | null> {
+    return (
+      this.analyses.filter((a) => a.websiteId === websiteId).at(-1) ?? null
+    );
+  }
+
+  private change(
+    id: string,
+    when: (analysis: Analysis) => boolean,
+    changes: Partial<Analysis>,
+  ): Analysis | undefined {
+    const index = this.analyses.findIndex((a) => a.id === id && when(a));
+    if (index < 0) return undefined;
+    return (this.analyses[index] = { ...this.analyses[index], ...changes });
+  }
+}
+
+function isActive({ status }: Analysis): boolean {
+  return status === 'pending' || status === 'running';
+}
+
+export class InMemoryAnalysisQueue implements AnalysisQueue {
+  readonly queued: string[] = [];
+  available = true;
+
+  async enqueue(analysisId: string): Promise<void> {
+    if (!this.available) throw new QueueUnavailableError();
+    this.queued.push(analysisId);
   }
 }

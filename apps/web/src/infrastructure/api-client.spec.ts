@@ -1,5 +1,6 @@
 /** @jest-environment node */
 import {
+  AnalysisAlreadyActiveError,
   ApiUnavailableError,
   EmailTakenError,
   InvalidCredentialsError,
@@ -41,6 +42,8 @@ describe('apiRequest', () => {
     [401, 'Unauthorized', UnauthorizedError],
     [404, 'ResourceNotFoundError', NotFoundError],
     [409, 'EmailAlreadyRegisteredError', EmailTakenError],
+    [409, 'AnalysisAlreadyActiveError', AnalysisAlreadyActiveError],
+    [503, 'QueueUnavailableError', ApiUnavailableError],
     [500, 'Internal Server Error', ApiUnavailableError],
     [429, 'Too Many Requests', ApiUnavailableError],
   ])('maps %i %s', async (status, error, expected) => {

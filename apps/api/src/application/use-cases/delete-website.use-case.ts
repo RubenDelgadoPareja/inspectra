@@ -7,7 +7,7 @@ import {
   WebsiteRepository,
   WorkspaceRepository,
 } from '../../domain/ports/repositories';
-import { ResourceNotFoundError } from '../../domain/shared/errors';
+import { findOwnedWebsite } from './find-owned-website';
 
 @Injectable()
 export class DeleteWebsiteUseCase {
@@ -18,16 +18,7 @@ export class DeleteWebsiteUseCase {
   ) {}
 
   async execute(userId: string, websiteId: string): Promise<void> {
-    const website = await this.websites.findById(websiteId);
-    if (!website) {
-      throw new ResourceNotFoundError();
-    }
-
-    const workspace = await this.workspaces.findById(website.workspaceId);
-    if (!workspace || workspace.userId !== userId) {
-      throw new ResourceNotFoundError();
-    }
-
+    await findOwnedWebsite(this.workspaces, this.websites, userId, websiteId);
     await this.websites.deleteById(websiteId);
   }
 }

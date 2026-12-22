@@ -1,7 +1,7 @@
+import Link from 'next/link'
 import type { Website } from '@/domain/workspace'
+import { formatDate } from './format-date'
 import { DeleteWebsiteButton, type DeleteWebsiteAction } from './delete-website-button'
-
-const dateFormat = new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeZone: 'UTC' })
 
 interface WebsiteListProps {
   websites: Website[]
@@ -27,13 +27,20 @@ export function WebsiteList({ websites, deleteAction }: WebsiteListProps) {
         return (
           <li key={website.id} className="flex items-center justify-between gap-4 p-4">
             <div className="min-w-0">
-              <h3 className="font-medium wrap-anywhere">{title}</h3>
+              <h3 className="font-medium wrap-anywhere">
+                <Link
+                  href={`/dashboard/websites/${website.id}`}
+                  className="underline-offset-4 hover:underline"
+                >
+                  {title}
+                </Link>
+              </h3>
               {website.name && (
                 <p className="text-sm wrap-anywhere text-muted-foreground">{website.url}</p>
               )}
               <p className="mt-1 text-sm text-muted-foreground">
                 {website.lastAnalysisAt
-                  ? `Last analyzed ${dateFormat.format(new Date(website.lastAnalysisAt))}`
+                  ? `Last analyzed ${formatDate(website.lastAnalysisAt)}`
                   : 'Not analyzed yet'}
               </p>
             </div>

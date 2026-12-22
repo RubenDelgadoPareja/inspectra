@@ -5,10 +5,12 @@ import {
   HttpStatus,
 } from '@nestjs/common';
 import {
+  AnalysisAlreadyActiveError,
   EmailAlreadyRegisteredError,
   InvalidCredentialsError,
   InvalidInputError,
   InvalidUrlError,
+  QueueUnavailableError,
   ResourceNotFoundError,
 } from '../../../domain/shared/errors';
 
@@ -16,6 +18,8 @@ type DomainHttpError =
   | InvalidUrlError
   | InvalidInputError
   | EmailAlreadyRegisteredError
+  | AnalysisAlreadyActiveError
+  | QueueUnavailableError
   | InvalidCredentialsError
   | ResourceNotFoundError;
 
@@ -24,6 +28,8 @@ type DomainHttpError =
  * filter first, so non-domain errors fall through to the default handler.
  */
 @Catch(
+  AnalysisAlreadyActiveError,
+  QueueUnavailableError,
   InvalidUrlError,
   InvalidInputError,
   EmailAlreadyRegisteredError,
@@ -51,8 +57,14 @@ function statusFor(exception: DomainHttpError): HttpStatus {
   ) {
     return HttpStatus.BAD_REQUEST;
   }
-  if (exception instanceof EmailAlreadyRegisteredError) {
+  if (
+    exception instanceof EmailAlreadyRegisteredError ||
+    exception instanceof AnalysisAlreadyActiveError
+  ) {
     return HttpStatus.CONFLICT;
+  }
+  if (exception instanceof QueueUnavailableError) {
+    return HttpStatus.SERVICE_UNAVAILABLE;
   }
   if (exception instanceof InvalidCredentialsError) {
     return HttpStatus.UNAUTHORIZED;
