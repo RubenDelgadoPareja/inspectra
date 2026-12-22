@@ -11,6 +11,10 @@ export class EmailTakenError extends Error {
   override name = 'EmailTakenError'
 }
 
+export class AnalysisAlreadyActiveError extends Error {
+  override name = 'AnalysisAlreadyActiveError'
+}
+
 export class NotFoundError extends Error {
   override name = 'NotFoundError'
 }

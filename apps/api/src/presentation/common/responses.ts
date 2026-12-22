@@ -1,3 +1,4 @@
+import { Analysis } from '../../domain/analysis/analysis';
 import { Workspace } from '../../domain/workspace/workspace';
 import { Website } from '../../domain/website/website';
 
@@ -23,5 +24,19 @@ export function toWebsiteResponse(website: Website) {
     workspaceId: website.workspaceId,
     lastAnalysisAt: website.lastAnalysisAt,
     createdAt: website.createdAt,
+  };
+}
+
+export function toAnalysisResponse(analysis: Analysis) {
+  return {
+    id: analysis.id,
+    status: analysis.status,
+    failureReason: analysis.failureReason,
+    finalUrl: analysis.finalUrl,
+    statusCode: analysis.statusCode,
+    createdAt: analysis.createdAt,
+    startedAt: analysis.startedAt,
+    completedAt: analysis.completedAt,
+    findings: analysis.findings,
   };
 }

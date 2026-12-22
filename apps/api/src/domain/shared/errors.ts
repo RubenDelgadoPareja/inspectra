@@ -1,3 +1,5 @@
+import type { AnalysisFailureReason } from '../analysis/analysis';
+
 export class InvalidUrlError extends Error {
   constructor(public readonly reasons: string[]) {
     super(`Invalid URL: ${reasons.join(', ')}`);
@@ -46,5 +48,30 @@ export class ResourceNotFoundError extends Error {
   constructor() {
     super('Resource not found');
     this.name = 'ResourceNotFoundError';
+  }
+}
+
+export class AnalysisAlreadyActiveError extends Error {
+  constructor() {
+    super('This website already has an analysis in progress');
+    this.name = 'AnalysisAlreadyActiveError';
+  }
+}
+
+export class QueueUnavailableError extends Error {
+  constructor() {
+    super('Analyses cannot be started right now');
+    this.name = 'QueueUnavailableError';
+  }
+}
+
+/** The website could not be analyzed; `reason` is shown to its owner. */
+export class SiteInspectionError extends Error {
+  constructor(
+    public readonly reason: AnalysisFailureReason,
+    options?: ErrorOptions,
+  ) {
+    super(`Site inspection failed: ${reason}`, options);
+    this.name = 'SiteInspectionError';
   }
 }

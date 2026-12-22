@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { DataSource, QueryFailedError } from 'typeorm';
+import { DataSource } from 'typeorm';
 import {
   TransactionalRepositories,
   TransactionRunner,
@@ -14,6 +14,7 @@ import { UserEntity } from './entities/user.entity';
 import { WorkspaceEntity } from './entities/workspace.entity';
 import { UserMapper } from './mappers/user.mapper';
 import { WorkspaceMapper } from './mappers/workspace.mapper';
+import { isUniqueViolation } from './unique-violation';
 
 @Injectable()
 export class TypeOrmTransactionRunner implements TransactionRunner {
@@ -71,20 +72,4 @@ export class TypeOrmTransactionRunner implements TransactionRunner {
       await queryRunner.release();
     }
   }
-}
-
-const UNIQUE_VIOLATION = '23505';
-
-function isUniqueViolation(error: unknown, constraint: string): boolean {
-  if (!(error instanceof QueryFailedError)) {
-    return false;
-  }
-  const driverError = error.driverError as {
-    code?: string;
-    constraint?: string;
-  };
-  return (
-    driverError.code === UNIQUE_VIOLATION &&
-    driverError.constraint === constraint
-  );
 }

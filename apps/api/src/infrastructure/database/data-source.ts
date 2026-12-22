@@ -1,13 +1,21 @@
 import 'reflect-metadata';
 import { config as loadEnv } from 'dotenv';
 import { DataSource } from 'typeorm';
+import { AnalysisEntity } from './entities/analysis.entity';
+import { FindingEntity } from './entities/finding.entity';
 import { UserEntity } from './entities/user.entity';
 import { WorkspaceEntity } from './entities/workspace.entity';
 import { WebsiteEntity } from './entities/website.entity';
 
 loadEnv();
 
-export const databaseEntities = [UserEntity, WorkspaceEntity, WebsiteEntity];
+export const databaseEntities = [
+  UserEntity,
+  WorkspaceEntity,
+  WebsiteEntity,
+  AnalysisEntity,
+  FindingEntity,
+];
 export const databaseMigrations = [`${__dirname}/migrations/*{.ts,.js}`];
 
 /**

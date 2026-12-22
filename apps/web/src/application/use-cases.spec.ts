@@ -1,6 +1,20 @@
-import { InvalidCredentialsError, NotFoundError, UnauthorizedError } from '@/domain/errors'
+import type { Analysis } from '@/domain/analysis'
+import { loadWebsite, startAnalysis } from './analyses'
+import {
+  AnalysisAlreadyActiveError,
+  ApiUnavailableError,
+  InvalidCredentialsError,
+  NotFoundError,
+  UnauthorizedError,
+} from '@/domain/errors'
 import { logIn, register } from './auth'
-import type { AuthGateway, SessionStore, WebsiteGateway, WorkspaceGateway } from './ports'
+import type {
+  AnalysisGateway,
+  AuthGateway,
+  SessionStore,
+  WebsiteGateway,
+  WorkspaceGateway,
+} from './ports'
 import { addWebsite, deleteWebsite, loadDashboard } from './websites'
 
 const website = { id: 's1', url: 'https://example.com', name: null, lastAnalysisAt: null }
@@ -23,6 +37,7 @@ function makeWebsites() {
     getMine: jest.fn().mockResolvedValue({ id: 'w1', name: 'Agency' }),
   }
   const websites: jest.Mocked<WebsiteGateway> = {
+    get: jest.fn().mockResolvedValue(website),
     list: jest.fn().mockResolvedValue([website]),
     create: jest.fn(),
     delete: jest.fn(),
@@ -54,7 +69,7 @@ describe('auth use cases', () => {
 })
 
 describe('website use cases', () => {
-  it("loads the workspace with its own websites", async () => {
+  it('loads the workspace with its own websites', async () => {
     const deps = makeWebsites()
     await expect(loadDashboard(deps, 't')).resolves.toEqual({
       workspace: { id: 'w1', name: 'Agency' },
@@ -79,5 +94,42 @@ describe('website use cases', () => {
     const deps = makeWebsites()
     deps.websites.delete.mockRejectedValue(new UnauthorizedError())
     await expect(deleteWebsite(deps, 't', 's1')).rejects.toThrow(UnauthorizedError)
+  })
+})
+
+describe('analysis use cases', () => {
+  const makeAnalyses = (): jest.Mocked<AnalysisGateway> => ({
+    start: jest.fn(),
+    latest: jest.fn().mockResolvedValue(null),
+  })
+
+  it('loads a website with its latest analysis', async () => {
+    const { websites } = makeWebsites()
+    await expect(loadWebsite({ websites, analyses: makeAnalyses() }, 't', 's1')).resolves.toEqual({
+      website,
+      analysis: null,
+    })
+  })
+
+  it('returns the started analysis without depending on another request', async () => {
+    const analyses = makeAnalyses()
+    const started = { id: 'a1', status: 'pending' } as Analysis
+    analyses.start.mockResolvedValue(started)
+    analyses.latest.mockRejectedValue(new ApiUnavailableError('down'))
+    await expect(startAnalysis({ analyses }, 't', 's1')).resolves.toBe(started)
+  })
+
+  it('follows an analysis that was already active', async () => {
+    const analyses = makeAnalyses()
+    analyses.start.mockRejectedValue(new AnalysisAlreadyActiveError())
+    const active = { id: 'a1', status: 'running' } as Analysis
+    analyses.latest.mockResolvedValue(active)
+    await expect(startAnalysis({ analyses }, 't', 's1')).resolves.toBe(active)
+  })
+
+  it('propagates other failures', async () => {
+    const analyses = makeAnalyses()
+    analyses.start.mockRejectedValue(new ApiUnavailableError('down'))
+    await expect(startAnalysis({ analyses }, 't', 's1')).rejects.toThrow(ApiUnavailableError)
   })
 })

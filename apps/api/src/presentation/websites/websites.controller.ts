@@ -11,6 +11,7 @@ import {
 } from '@nestjs/common';
 import { CreateWebsiteUseCase } from '../../application/use-cases/create-website.use-case';
 import { DeleteWebsiteUseCase } from '../../application/use-cases/delete-website.use-case';
+import { GetWebsiteUseCase } from '../../application/use-cases/get-website.use-case';
 import { ListWebsitesUseCase } from '../../application/use-cases/list-websites.use-case';
 import {
   AuthenticatedUser,
@@ -24,6 +25,7 @@ export class WebsitesController {
   constructor(
     private readonly createWebsiteUseCase: CreateWebsiteUseCase,
     private readonly listWebsitesUseCase: ListWebsitesUseCase,
+    private readonly getWebsiteUseCase: GetWebsiteUseCase,
     private readonly deleteWebsiteUseCase: DeleteWebsiteUseCase,
   ) {}
 
@@ -51,6 +53,16 @@ export class WebsitesController {
       workspaceId,
     );
     return websites.map(toWebsiteResponse);
+  }
+
+  @Get('websites/:id')
+  async findOne(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return toWebsiteResponse(
+      await this.getWebsiteUseCase.execute(user.userId, id),
+    );
   }
 
   @Delete('websites/:id')

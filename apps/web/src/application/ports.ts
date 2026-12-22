@@ -1,3 +1,4 @@
+import type { Analysis } from '@/domain/analysis'
 import type { Website, Workspace } from '@/domain/workspace'
 
 export interface Credentials {
@@ -24,9 +25,15 @@ export interface WorkspaceGateway {
 }
 
 export interface WebsiteGateway {
+  get(token: string, websiteId: string): Promise<Website>
   list(token: string, workspaceId: string): Promise<Website[]>
   create(token: string, workspaceId: string, input: NewWebsite): Promise<void>
   delete(token: string, websiteId: string): Promise<void>
+}
+
+export interface AnalysisGateway {
+  start(token: string, websiteId: string): Promise<Analysis>
+  latest(token: string, websiteId: string): Promise<Analysis | null>
 }
 
 export interface SessionStore {
