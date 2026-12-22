@@ -44,4 +44,4 @@
 - [x] 7.4 Simultaneous starts give one `202` and the rest `409`; Redis stopped gives `503`; a worker killed mid-analysis does not block the website
 - [x] 7.5 Tenant isolation for the new endpoints
 - [x] 7.6 Browser run of the full flow, with accessibility check and mobile width
-- [ ] 7.7 CI green on the feature branch PR
+- [x] 7.7 CI green on the feature branch PR
