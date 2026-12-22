@@ -14,7 +14,9 @@ export class HttpSiteInspector implements SiteInspector {
   async inspect(url: string, signal: AbortSignal): Promise<SiteInspection> {
     const response = await this.client.get(url, signal);
     const [insecureUrl, obsoleteTlsVersions] = await Promise.all([
-      this.findInsecureUrl(url, signal),
+      response.url.startsWith('http:')
+        ? response.url
+        : this.findInsecureUrl(url, signal),
       this.findObsoleteTls(response.url, signal),
     ]);
 

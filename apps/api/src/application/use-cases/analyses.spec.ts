@@ -148,6 +148,20 @@ describe('running an analysis', () => {
     },
   );
 
+  it('does not store a result cut short by the time limit', async () => {
+    const timeout = jest
+      .spyOn(AbortSignal, 'timeout')
+      .mockReturnValue(AbortSignal.abort());
+    const { start, run, analyses } = await makeSut();
+    await run.execute((await start.execute('owner', 's1')).id);
+    timeout.mockRestore();
+    expect(analyses.analyses[0]).toMatchObject({
+      status: 'failed',
+      failureReason: 'timeout',
+      findings: [],
+    });
+  });
+
   it('logs unexpected errors and hides them from the user', async () => {
     const log = jest.spyOn(Logger.prototype, 'error').mockImplementation();
     const { start, run, analyses, inspect } = await makeSut();

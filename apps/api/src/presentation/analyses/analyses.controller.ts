@@ -28,11 +28,9 @@ export class AnalysesController {
     @CurrentUser() user: AuthenticatedUser,
     @Param('websiteId', ParseUUIDPipe) websiteId: string,
   ) {
-    const { id, status } = await this.startAnalysisUseCase.execute(
-      user.userId,
-      websiteId,
+    return toAnalysisResponse(
+      await this.startAnalysisUseCase.execute(user.userId, websiteId),
     );
-    return { id, status };
   }
 
   @Get('latest')

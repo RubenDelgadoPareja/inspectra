@@ -54,6 +54,13 @@ describe('HttpSiteInspector', () => {
     });
   });
 
+  it('reports HTTPS that redirects to plain HTTP', async () => {
+    const { sut } = makeSut({ 'https://a.com': 'http://b.com/' });
+    await expect(sut.inspect('https://a.com', signal)).resolves.toMatchObject({
+      insecureUrl: 'http://b.com/',
+    });
+  });
+
   it('does not probe TLS on a site without HTTPS', async () => {
     const { sut, acceptsTlsVersion } = makeSut({
       'http://a.com': 'http://a.com/',

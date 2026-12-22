@@ -53,6 +53,8 @@ describe('evaluateSecurity', () => {
   it.each([
     ['strict-transport-security', 'max-age=0', 'missing-hsts'],
     ['strict-transport-security', 'includeSubDomains', 'missing-hsts'],
+    ['strict-transport-security', 'x-max-age=31536000', 'missing-hsts'],
+    ['strict-transport-security', 'max-age=1year', 'missing-hsts'],
     ['x-content-type-options', 'sniff', 'missing-content-type-options'],
     ['x-frame-options', 'ALLOW-FROM https://a.com', 'missing-frame-protection'],
   ])('shows an ineffective %s: %s', (name, value, key) => {
@@ -95,6 +97,13 @@ describe('evaluateSecurity', () => {
         { 'x-frame-options': undefined, 'content-security-policy': csp },
       ),
     ).toEqual([]);
+  });
+
+  it.each([
+    ['strict-transport-security', 'includeSubDomains; Max-Age="31536000"'],
+    ['x-frame-options', 'ALLOW-FROM https://a.com, DENY'],
+  ])('accepts %s: %s', (name, value) => {
+    expect(evaluate({}, { [name]: value })).toEqual([]);
   });
 
   it('accepts repeated and differently cased values', () => {

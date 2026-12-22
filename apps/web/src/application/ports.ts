@@ -32,7 +32,7 @@ export interface WebsiteGateway {
 }
 
 export interface AnalysisGateway {
-  start(token: string, websiteId: string): Promise<void>
+  start(token: string, websiteId: string): Promise<Analysis>
   latest(token: string, websiteId: string): Promise<Analysis | null>
 }
 

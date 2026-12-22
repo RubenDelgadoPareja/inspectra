@@ -22,11 +22,11 @@ export class RunAnalysisUseCase {
     // Expired, deleted, or taken by another worker
     if (!target) return;
 
+    const limit = AbortSignal.timeout(ANALYSIS_TIMEOUT_MS);
     try {
-      const seen = await this.inspector.inspect(
-        target.url,
-        AbortSignal.timeout(ANALYSIS_TIMEOUT_MS),
-      );
+      const seen = await this.inspector.inspect(target.url, limit);
+      // Checks cut short by the limit count as passed, so the result is partial
+      if (limit.aborted) throw new SiteInspectionError('timeout');
       await this.analyses.complete(
         analysisId,
         {

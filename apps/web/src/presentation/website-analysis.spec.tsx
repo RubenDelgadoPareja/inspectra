@@ -84,6 +84,24 @@ it('follows a started analysis, pauses when hidden, and stops at the end', async
   jest.useRealTimers()
 })
 
+it('ignores a response older than the one shown', async () => {
+  jest.useFakeTimers()
+  const answers: ((analysis: Analysis) => void)[] = []
+  global.fetch = jest.fn(
+    () =>
+      new Promise((resolve) => {
+        answers.push((a) => resolve({ ok: true, status: 200, json: async () => a } as Response))
+      }),
+  ) as typeof fetch
+
+  show(make({ status: 'pending' }))
+  await act(() => jest.advanceTimersByTimeAsync(4_000))
+  await act(async () => answers[1](make({ id: 'a2', status: 'running' })))
+  await act(async () => answers[0](make()))
+  expect(screen.getByRole('status')).toHaveTextContent('Analyzing the website')
+  jest.useRealTimers()
+})
+
 it.each([
   ['blocked_address', /private network/],
   ['something_new', /went wrong on our side/],

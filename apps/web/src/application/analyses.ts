@@ -30,9 +30,9 @@ export async function startAnalysis(
   websiteId: string,
 ): Promise<Analysis | null> {
   try {
-    await deps.analyses.start(token, websiteId)
+    return await deps.analyses.start(token, websiteId)
   } catch (error) {
     if (!(error instanceof AnalysisAlreadyActiveError)) throw error
+    return deps.analyses.latest(token, websiteId)
   }
-  return deps.analyses.latest(token, websiteId)
 }

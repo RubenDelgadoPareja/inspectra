@@ -19,9 +19,12 @@ export function useAnalysis(initial: Analysis | null, url: string, action: Start
   useEffect(() => {
     if (!active) return
     const controller = new AbortController()
+    let sent = 0
+    let shown = 0
 
     const poll = async () => {
       if (document.hidden) return
+      const order = ++sent
       try {
         const response = await fetch(url, { cache: 'no-store', signal: controller.signal })
         if (response.redirected || response.status === 401) {
@@ -30,7 +33,10 @@ export function useAnalysis(initial: Analysis | null, url: string, action: Start
           window.location.reload() // deleted meanwhile: shows the not-found page
         } else if (response.ok) {
           const next = (await response.json()) as Analysis | null
-          if (!controller.signal.aborted) setAnalysis(next)
+          // Slow responses can arrive after a newer one
+          if (controller.signal.aborted || order < shown) return
+          shown = order
+          setAnalysis(next)
         }
       } catch {
         // Temporary failure or unmounted: the next tick tries again

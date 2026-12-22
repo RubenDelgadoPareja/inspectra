@@ -177,7 +177,7 @@ export function evaluateSecurity(seen: SecurityObservations): Finding[] {
   if (!isFramingRestricted(headers['x-frame-options'], csp)) {
     reportHeader('missing-frame-protection', 'X-Frame-Options');
   }
-  if (firstToken(headers['x-content-type-options']) !== 'nosniff') {
+  if (firstValue(headers['x-content-type-options']) !== 'nosniff') {
     reportHeader('missing-content-type-options', 'X-Content-Type-Options');
   }
   if (!headers['referrer-policy']?.trim()) {
@@ -192,10 +192,11 @@ export function evaluateSecurity(seen: SecurityObservations): Finding[] {
 
 /** Browsers ignore HSTS over HTTP, and max-age=0 turns it off. */
 function isHstsActive({ finalUrl, headers }: SecurityObservations): boolean {
-  const maxAge = /max-age\s*=\s*"?(\d+)/i.exec(
-    headers['strict-transport-security'] ?? '',
-  );
-  return finalUrl.startsWith('https:') && Number(maxAge?.[1] ?? 0) > 0;
+  const hasMaxAge = firstValue(headers['strict-transport-security'])
+    .split(';')
+    .map((directive) => /^max-age\s*=\s*("?)(\d+)\1$/i.exec(directive.trim()))
+    .some((match) => Number(match?.[2]) > 0);
+  return finalUrl.startsWith('https:') && hasMaxAge;
 }
 
 /** frame-ancestors supersedes X-Frame-Options in every current browser. */
@@ -203,13 +204,21 @@ function isFramingRestricted(
   xFrameOptions: string | undefined,
   csp: string | undefined,
 ): boolean {
-  return (
-    /(^|[;,])\s*frame-ancestors(\s|;|,|$)/i.test(csp ?? '') ||
-    ['deny', 'sameorigin'].includes(firstToken(xFrameOptions))
+  if (/(^|[;,])\s*frame-ancestors(\s|;|,|$)/i.test(csp ?? '')) return true;
+
+  const values = new Set(
+    (xFrameOptions ?? '').split(',').map((v) => v.trim().toLowerCase()),
   );
+  // Browsers block framing when known values are mixed with different ones
+  const effective = [
+    'deny',
+    'sameorigin',
+    ...(values.size > 1 ? ['allowall'] : []),
+  ];
+  return effective.some((value) => values.has(value));
 }
 
 /** Repeated headers arrive joined with commas; the first value applies. */
-function firstToken(value: string | undefined): string {
+function firstValue(value: string | undefined): string {
   return (value ?? '').split(',')[0].trim().toLowerCase();
 }

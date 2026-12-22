@@ -93,7 +93,7 @@ export class SafeClient {
     const parsed = new URL(url);
     try {
       return await this.withTimeout(signal, async (limit) => {
-        const target = await this.resolveTarget(parsed, limit);
+        const target = await this.resolveTarget(parsed);
         return handshake(target, version, limit);
       });
     } catch {
@@ -103,7 +103,7 @@ export class SafeClient {
 
   private request(url: URL, signal: AbortSignal): Promise<SafeResponse> {
     return this.withTimeout(signal, async (limit) => {
-      const target = await this.resolveTarget(url, limit);
+      const target = await this.resolveTarget(url);
       return requestHeaders(url, target, limit);
     });
   }
@@ -117,7 +117,8 @@ export class SafeClient {
       AbortSignal.timeout(this.options.connectionTimeoutMs),
     ]);
     try {
-      return await work(limit);
+      // Enforced here too, in case the work never settles by itself
+      return await abortable(work(limit), limit);
     } catch (error) {
       if (limit.aborted) throw new SiteInspectionError('timeout');
       if (error instanceof SiteInspectionError) throw error;
@@ -125,8 +126,9 @@ export class SafeClient {
     }
   }
 
-  private async resolveTarget(url: URL, limit: AbortSignal): Promise<Target> {
-    const port = Number(url.port) || (url.protocol === 'https:' ? 443 : 80);
+  private async resolveTarget(url: URL): Promise<Target> {
+    const defaultPort = url.protocol === 'https:' ? 443 : 80;
+    const port = url.port === '' ? defaultPort : Number(url.port);
     if (!this.options.allowedPorts.includes(port)) {
       throw new SiteInspectionError('unsupported_port');
     }
@@ -136,7 +138,7 @@ export class SafeClient {
     // Node skips `lookup` for literal IPs, so they must be checked here
     const addresses = literal
       ? [{ address: host, family: literal }]
-      : await abortable(this.options.resolve(host), limit);
+      : await this.options.resolve(host);
 
     if (addresses.length === 0) throw new SiteInspectionError('unreachable');
     if (!addresses.every((a) => this.options.isAllowedAddress(a.address))) {
@@ -198,6 +200,8 @@ function requestHeaders(
       },
     );
     request.on('error', reject);
+    // A protocol upgrade closes the request with neither response nor error
+    request.on('close', () => reject(new Error('closed without a response')));
     request.end();
   });
 }
@@ -257,7 +261,7 @@ function joinHeaders(headers: http.IncomingHttpHeaders) {
   return joined;
 }
 
-/** For promises that cannot be cancelled, such as DNS lookups. */
+/** Stops waiting on abort, even if the promise cannot be cancelled. */
 function abortable<T>(promise: Promise<T>, signal: AbortSignal): Promise<T> {
   return new Promise((resolve, reject) => {
     const onAbort = () => reject(new Error('aborted'));

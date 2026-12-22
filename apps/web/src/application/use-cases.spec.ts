@@ -111,6 +111,14 @@ describe('analysis use cases', () => {
     })
   })
 
+  it('returns the started analysis without depending on another request', async () => {
+    const analyses = makeAnalyses()
+    const started = { id: 'a1', status: 'pending' } as Analysis
+    analyses.start.mockResolvedValue(started)
+    analyses.latest.mockRejectedValue(new ApiUnavailableError('down'))
+    await expect(startAnalysis({ analyses }, 't', 's1')).resolves.toBe(started)
+  })
+
   it('follows an analysis that was already active', async () => {
     const analyses = makeAnalyses()
     analyses.start.mockRejectedValue(new AnalysisAlreadyActiveError())

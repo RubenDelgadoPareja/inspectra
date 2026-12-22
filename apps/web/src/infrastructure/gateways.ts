@@ -43,12 +43,8 @@ export const websiteGateway: WebsiteGateway = {
 }
 
 export const analysisGateway: AnalysisGateway = {
-  async start(token, websiteId) {
-    await apiRequest(`/websites/${encodeURIComponent(websiteId)}/analyses`, {
-      method: 'POST',
-      token,
-    })
-  },
+  start: (token, websiteId) =>
+    apiRequest(`/websites/${encodeURIComponent(websiteId)}/analyses`, { method: 'POST', token }),
   async latest(token, websiteId) {
     const path = `/websites/${encodeURIComponent(websiteId)}/analyses/latest`
     return (await apiRequest<{ analysis: Analysis | null }>(path, { token })).analysis

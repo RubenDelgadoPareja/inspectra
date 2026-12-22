@@ -177,6 +177,10 @@ describe('SafeClient.get', () => {
       client.get('http://example.com:8080/', never),
     ).rejects.toMatchObject({ reason: 'unsupported_port' });
 
+    await expect(
+      client.get('https://example.com:0/', never),
+    ).rejects.toMatchObject({ reason: 'unsupported_port' });
+
     const port = await serve((_req, res) =>
       res.writeHead(302, { Location: 'http://site.test:22/' }).end(),
     );
@@ -198,6 +202,22 @@ describe('SafeClient.get', () => {
         resolve: () => new Promise(() => {}),
       }).get(url, never),
     ).rejects.toMatchObject({ reason: 'timeout' });
+  });
+
+  it('fails when the server answers with a protocol upgrade', async () => {
+    const port = await listen(
+      createServer((socket) => {
+        socket.on('error', () => {});
+        socket.once('data', () =>
+          socket.write(
+            'HTTP/1.1 101 Switching Protocols\r\nConnection: Upgrade\r\nUpgrade: x\r\n\r\n',
+          ),
+        );
+      }),
+    );
+    await expect(
+      localClient(port).get(`http://site.test:${port}/`, never),
+    ).rejects.toMatchObject({ reason: 'unreachable' });
   });
 
   it('stops when the analysis is aborted', async () => {

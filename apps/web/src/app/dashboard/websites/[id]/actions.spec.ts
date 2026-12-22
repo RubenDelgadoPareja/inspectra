@@ -1,5 +1,6 @@
 /** @jest-environment node */
 import { mutateWithSession } from '@/app/_server/session'
+import type { Analysis } from '@/domain/analysis'
 import { AnalysisAlreadyActiveError, ApiUnavailableError } from '@/domain/errors'
 import { analysisGateway } from '@/infrastructure/gateways'
 import { errorCopy } from '@/presentation/error-copy'
@@ -10,12 +11,12 @@ jest.mock('@/infrastructure/gateways', () => ({
   analysisGateway: { start: jest.fn(), latest: jest.fn() },
 }))
 
-const analysis = { id: 'a1', status: 'pending' }
+const analysis = { id: 'a1', status: 'pending' } as Analysis
 
 beforeEach(() => {
   jest.mocked(mutateWithSession).mockImplementation((run) => run('jwt'))
-  jest.mocked(analysisGateway.start).mockResolvedValue(undefined)
-  jest.mocked(analysisGateway.latest).mockResolvedValue(analysis as never)
+  jest.mocked(analysisGateway.start).mockResolvedValue(analysis)
+  jest.mocked(analysisGateway.latest).mockResolvedValue(analysis)
 })
 
 it('starts the analysis and returns it', async () => {
